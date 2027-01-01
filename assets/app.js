@@ -115,7 +115,7 @@
     const tabs = [['sum', 'الملخص', base], ['cards', 'البطاقات', base + '--cards'], ['quiz', 'الاختبار', base + '--quiz']];
     app.innerHTML = `
       <div class="crumbs"><a href="#home">الرئيسية</a> › <a href="#${s.sid}">${esc(s.title)}</a> › الدرس ${ar(i + 1)}</div>
-      <div class="ch-head"><h1>${esc(c.title)}</h1><div class="meta">${esc(s.data.book)} (${esc(c.pages)})</div></div>
+      <div class="ch-head"><div><h1>${esc(c.title)}</h1><div class="meta">${esc(s.data.book)} (${esc(c.pages)})</div></div><a class="btn" href="${base}--export">تصدير الباب</a></div>
       <nav class="tabs" aria-label="أقسام الدرس">${tabs.map(([k, l, href]) => `<a href="${href}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
       <div id="pane"></div>
       <div class="pager">
@@ -123,9 +123,87 @@
         ${i < chs.length - 1 ? `<a class="btn" href="#${s.sid}--${chs[i + 1].id}">${esc(chs[i + 1].title)} ←</a>` : `<a class="btn gold" href="#${s.sid}--exam">الاختبار الشامل ←</a>`}
       </div>`;
     const pane = document.getElementById('pane');
+    if (tab === 'export') return exportPane(s, c, i);
     if (tab === 'cards') return cardsPane(pane, s, c);
     if (tab === 'quiz') return quizPane(pane, s, c.quiz.map(q => ({ ...q, ch: c.id })), s.sid + '/' + c.id, false);
     summaryPane(pane, s, c);
+  }
+
+
+  /* ---------- export: مختصر + تشجير + اختبار في ملف ---------- */
+  const EXP_CSS = `
+.exp{background:#fff;color:#1b2524;border:1px solid #d6e2e0;border-radius:14px;padding:22px 20px;margin:0 0 22px;font:16px/1.8 "IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif}
+.exp h1,.exp h2,.exp h3{font-family:"Amiri","Noto Naskh Arabic","Traditional Arabic",serif;line-height:1.3;margin:0}
+.exp-title{text-align:center;border-bottom:3px double #b57d12;padding-bottom:10px;margin-bottom:16px}
+.exp-title h1{font-size:30px;color:#0f4d57}
+.exp-title p{margin:4px 0 0;color:#5a6b69;font-size:14px}
+.exp-part{margin:0 0 22px}
+.exp-part>h2{font-size:24px;color:#fff;background:#0f4d57;border-radius:8px;padding:4px 14px;margin-bottom:12px;display:inline-block}
+.exp-verses{background:#f3f7f6;border-radius:10px;padding:8px 14px;margin-bottom:12px;font-family:"Amiri",serif;font-size:19px;text-align:center}
+.exp-verses p{margin:0}
+.exp-sec{margin-bottom:12px;break-inside:avoid}
+.exp-sec h3{font-size:20px;color:#0f4d57;margin-bottom:2px}
+.exp-sec ul{margin:0;padding-inline-start:22px}
+.exp-sec .src{margin:2px 0 0;font-size:13px;color:#5a6b69}
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{margin-inline-start:16px;padding-inline-start:18px;border-inline-start:2px solid #c9a24a}
+.tree li{position:relative;margin:7px 0;break-inside:avoid}
+.tree ul>li::before{content:"";position:absolute;inset-inline-start:-18px;top:16px;width:14px;border-top:2px solid #c9a24a}
+.tree .nd{display:inline-block;border:1.5px solid #0f4d57;border-radius:8px;padding:2px 10px;background:#fff;max-width:100%}
+.tree>li>.nd{background:#0f4d57;color:#fff;font-family:"Amiri",serif;font-size:20px;font-weight:700}
+.tree>li>ul>li>.nd{background:#fbf3e2;border-color:#b57d12;font-weight:700}
+.tree ul ul .nd{border-color:#d6e2e0;font-size:14.5px;line-height:1.7}
+.exp-q{margin:0 0 10px;break-inside:avoid}
+.exp-q p{margin:0;font-weight:600}
+.exp-q ol{margin:2px 0 0;padding-inline-start:18px;list-style:none}
+.exp-q .tf{margin:2px 0 0;color:#5a6b69}
+.exp-key{break-before:page}
+.exp-key li{margin:0 0 6px}
+.exp-key .w{color:#5a6b69;font-size:14px}
+.exp-foot{text-align:center;color:#5a6b69;font-size:13px;border-top:1px solid #d6e2e0;padding-top:8px;margin-top:10px}
+@media print{.exp{border:0;padding:0;margin:0}.exp-part>h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.tree .nd{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+`;
+  const LET = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+  function exportHTML(s, c, i) {
+    const leaf = t => { const m = t.match(/^([^:«»]{2,30}):\s*(.+)$/s); return m && !/مثل$/.test(m[1].trim()) ? `<b>${esc(m[1])}:</b> ${esc(m[2])}` : esc(t); };
+    const qs = c.quiz.map(x => { if (x.t !== 'mcq') return x; const ord = shuffle(x.o.map((_, k) => k)); return { ...x, o: ord.map(k => x.o[k]), a: ord.indexOf(x.a) }; });
+    const q = qs.map((x, n) => `<div class="exp-q"><p>${ar(n + 1)}. ${esc(x.q)}</p>${x.t === 'mcq' ? `<ol>${x.o.map((o, k) => `<li>${LET[k] || ar(k + 1)}) ${esc(o)}</li>`).join('')}</ol>` : '<div class="tf">صح أم خطأ؟</div>'}</div>`).join('');
+    const key = qs.map((x, n) => `<li><b>${ar(n + 1)}. ${x.t === 'mcq' ? `${LET[x.a] || ar(x.a + 1)}) ${esc(x.o[x.a])}` : (x.a ? 'صح' : 'خطأ')}</b>${x.w ? `<br><span class="w">${esc(x.w)}</span>` : ''}</li>`).join('');
+    return `<article class="exp" dir="rtl" lang="ar">
+  <header class="exp-title"><h1>${esc(c.title)}</h1><p>${esc(s.title)}، الدرس ${ar(i + 1)}، ${esc(s.data.book)} (${esc(c.pages)})</p></header>
+  <section class="exp-part"><h2>المختصر</h2>
+    ${c.verses ? `<div class="exp-verses">${c.verses.map(v => `<p>${esc(v)}</p>`).join('')}</div>` : ''}
+    ${c.summary.map(sec => `<div class="exp-sec"><h3>${esc(sec.h)}</h3><ul>${sec.p.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${sec.src ? `<p class="src">المصدر: ${esc(sec.src)}</p>` : ''}</div>`).join('')}
+  </section>
+  <section class="exp-part"><h2>التشجير</h2>
+    <ul class="tree"><li><span class="nd">${esc(c.title)}</span><ul>${c.summary.map(sec => `<li><span class="nd">${esc(sec.h)}</span><ul>${sec.p.map(p => `<li><span class="nd">${leaf(p)}</span></li>`).join('')}</ul></li>`).join('')}</ul></li></ul>
+  </section>
+  <section class="exp-part"><h2>الاختبار</h2>${q}</section>
+  <section class="exp-part exp-key"><h2>مفتاح الإجابات</h2><ol style="list-style:none;padding:0;margin:0">${key}</ol></section>
+  <div class="exp-foot">مذاكرة المواد الشرعية: ${esc(location.origin + location.pathname)}</div>
+</article>`;
+  }
+  function exportPane(s, c, i) {
+    if (!document.getElementById('exp-css')) { const st = document.createElement('style'); st.id = 'exp-css'; st.textContent = EXP_CSS; document.head.append(st); }
+    const pane = document.getElementById('pane');
+    const body = exportHTML(s, c, i);
+    const name = `${s.title} - ${c.title}`.replace(/[\\/:*?"<>|]/g, '');
+    pane.innerHTML = `<div class="exp-actions">
+        <p>الملف فيه مختصر الباب وتشجيره واختباره، ومفتاح الإجابات في صفحة لوحده في الآخر.</p>
+        <div class="row"><button class="btn primary" id="pdf">احفظه PDF</button><button class="btn" id="dl">نزّله ملف</button></div>
+        <p class="hint">على الموبايل: اضغط «احفظه PDF» واختار «حفظ بتنسيق PDF» من شاشة الطباعة. «نزّله ملف» بينزّل صفحة تفتح من غير نت.</p>
+      </div>${body}`;
+    pane.querySelector('#pdf').onclick = () => { const t = document.title; document.title = name; window.print(); setTimeout(() => document.title = t, 1000); };
+    pane.querySelector('#dl').onclick = () => {
+      const doc = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">
+<style>body{margin:0;padding:14px;background:#fff}.exp{max-width:820px;margin:0 auto}${EXP_CSS}</style></head><body>${body}</body></html>`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([doc], { type: 'text/html;charset=utf-8' }));
+      a.download = name + '.html'; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('نزل الملف');
+    };
   }
 
   function summaryPane(pane, s, c) {
