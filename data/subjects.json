@@ -51,6 +51,26 @@
      "file": "data/nahw-4.json"
     }
    ]
+  },
+  {
+   "id": "balagha",
+   "title": "البلاغة",
+   "levels": [
+    {
+     "level": 1,
+     "file": "data/balagha-1.json"
+    }
+   ]
+  },
+  {
+   "id": "jazariyya",
+   "title": "التجويد",
+   "levels": [
+    {
+     "level": 1,
+     "file": "data/jazariyya-1.json"
+    }
+   ]
   }
  ]
 }
