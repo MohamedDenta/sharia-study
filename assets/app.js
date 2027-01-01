@@ -132,7 +132,7 @@
     const st = chState(s.sid, c.id);
     pane.innerHTML = `
       ${c.verses ? `<div class="verses">${c.verses.map(v => `<p>${esc(v)}</p>`).join('')}</div>` : ''}
-      <div class="sum">${c.summary.map(sec => `<section><h2>${esc(sec.h)}</h2><ul>${sec.p.map(p => `<li>${esc(p)}</li>`).join('')}</ul></section>`).join('')}</div>
+      <div class="sum">${c.summary.map(sec => `<section><h2>${esc(sec.h)}</h2><ul>${sec.p.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${sec.src ? `<p class="src">المصدر: ${esc(sec.src)}</p>` : ''}</section>`).join('')}</div>
       <div class="read-box">
         <span>${st.read ? 'علّمت الدرس إنك قريته.' : 'لما تخلص قراءة الملخص علّم عليه.'}</span>
         <div class="row">
