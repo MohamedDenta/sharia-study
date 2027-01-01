@@ -1,0 +1,18 @@
+{
+  "subjects": [
+    {
+      "id": "usul-fiqh",
+      "title": "أصول الفقه",
+      "levels": [
+        { "level": 1, "file": "data/usul-fiqh-1.json" }
+      ]
+    },
+    {
+      "id": "mustalah",
+      "title": "مصطلح الحديث",
+      "levels": [
+        { "level": 1, "file": "data/mustalah-1.json" }
+      ]
+    }
+  ]
+}
