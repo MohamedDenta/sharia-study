@@ -71,6 +71,46 @@
      "file": "data/jazariyya-1.json"
     }
    ]
+  },
+  {
+   "id": "fiqh",
+   "title": "الفقه",
+   "levels": [
+    {
+     "level": 1,
+     "file": "data/fiqh-1.json"
+    }
+   ]
+  },
+  {
+   "id": "aqida",
+   "title": "العقيدة",
+   "levels": [
+    {
+     "level": 1,
+     "file": "data/aqida-1.json"
+    }
+   ]
+  },
+  {
+   "id": "tafsir",
+   "title": "التفسير",
+   "levels": [
+    {
+     "level": 1,
+     "file": "data/tafsir-1.json"
+    }
+   ]
+  },
+  {
+   "id": "usul-tafsir",
+   "title": "أصول التفسير",
+   "levels": [
+    {
+     "level": 1,
+     "file": "data/usul-tafsir-1.json"
+    }
+   ]
   }
  ]
 }
